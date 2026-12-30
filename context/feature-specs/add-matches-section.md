@@ -4,7 +4,9 @@ Implement the Matches section for the team to view their results (no need of liv
 
 ### Matches Section UI
 
-- The route shall be created and named as `/matches` and this route all also should be protected with access pin like `/leaderboard`, `/add-score`, `/profile`.
+- The route shall be created and named as `/matches`. Like the other pages it requires a signed-in user (see `clerk-auth.md`). All signed-in users can view matches.
+
+- Only admins can add a match: the ADD MATCH button is hidden from members, and `POST /api/matches` returns 403 without the admin role.
 
 - The top-left of the page should contain the "BACK" button like all other pages.
 
@@ -44,7 +46,7 @@ Implement the Matches section for the team to view their results (no need of liv
 ## Check When Done
 
 - Matches overview grid is wired with all attributes
-- adding match dialog is wired and matches can be added
+- adding match dialog is wired and matches can be added by admins only
 - Whether the filter contains the checkboxes
 - All the matches and match data are wired and displayed per date
 - No TypeScript Errors

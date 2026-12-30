@@ -41,6 +41,10 @@
   margin-left: 0.9rem;
 }
 
+.sm-logo:empty {
+  display: none;
+}
+
 .sm-logo-img {
   display: block;
   height: 32px;

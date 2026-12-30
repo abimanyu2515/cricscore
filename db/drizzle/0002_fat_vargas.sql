@@ -1,0 +1,2 @@
+ALTER TABLE "access_requests" ADD COLUMN "role" text DEFAULT 'member' NOT NULL;--> statement-breakpoint
+ALTER TABLE "access_requests" ADD CONSTRAINT "access_requests_role_check" CHECK ("access_requests"."role" IN ('member', 'admin'));

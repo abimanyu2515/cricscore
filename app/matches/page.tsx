@@ -7,10 +7,12 @@ import MatchesOverview from '@/components/matches/MatchesOverview'
 import MatchResults from '@/components/matches/MatchResults'
 import AddMatchDialog from '@/components/matches/AddMatchDialog'
 import MatchHistoryFilterDialog from '@/components/matches/MatchHistoryFilterDialog'
+import { useIsAdmin } from '@/app/hooks/useIsAdmin'
 import type { MatchProps } from '@/types/matchesProps'
 
 const Page = () => {
   const router = useRouter()
+  const isAdmin = useIsAdmin()
   const [matches, setMatches] = useState<MatchProps[]>([])
   const [loading, setLoading] = useState(true)
   const [isAddOpen, setIsAddOpen] = useState(false)
@@ -92,12 +94,14 @@ const Page = () => {
         <div className="flex items-center justify-between">
           <label className="font-mono text-sm text-slate-500">{'// MATCH RESULTS'}</label>
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => setIsAddOpen(true)}
-              className="font-mono text-xs px-3 py-1.5 border border-cyan-400 text-cyan-400 rounded hover:bg-cyan-400 hover:text-black transition-colors"
-            >
-              ADD MATCH
-            </button>
+            {isAdmin && (
+              <button
+                onClick={() => setIsAddOpen(true)}
+                className="font-mono text-xs px-3 py-1.5 border border-cyan-400 text-cyan-400 rounded hover:bg-cyan-400 hover:text-black transition-colors"
+              >
+                ADD MATCH
+              </button>
+            )}
             <button
               onClick={() => setIsFilterOpen(true)}
               className="flex items-center gap-1.5 font-mono text-xs px-3 py-1 border border-zinc-700 text-zinc-400 rounded hover:border-cyan-400 hover:text-cyan-400 transition-colors"
@@ -118,11 +122,13 @@ const Page = () => {
         <MatchResults matches={displayMatches} />
       </div>
 
-      <AddMatchDialog
-        isOpen={isAddOpen}
-        onClose={() => setIsAddOpen(false)}
-        onCreated={fetchMatches}
-      />
+      {isAdmin && (
+        <AddMatchDialog
+          isOpen={isAddOpen}
+          onClose={() => setIsAddOpen(false)}
+          onCreated={fetchMatches}
+        />
+      )}
 
       {isFilterOpen && (
         <MatchHistoryFilterDialog

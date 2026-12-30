@@ -39,17 +39,15 @@ cricscore/
    ├── next.config.ts                   # Next.js configuration
    ├── tsconfig.json                    # TypeScript configuration
    ├── postcss.config.mjs               # PostCSS (Tailwind)
-   ├──proxy.ts                          # Middleware support and cookie storage
+   ├──proxy.ts                          # Better Auth sign-in gate (deny by default, optimistic cookie check)
    ├──.gitignore
    ├──README.md
    ├── app/
-   │   ├── access/                      # Login / Register pages
+   │   ├── sign-in/ sign-up/           # Better Auth pages (no waitlist page)
    |   ├── admin/
-   |   ├── admin-access/
    |   ├── api/
-   |   |    ├── auth/
-   |   |    |   ├──verify-access
-   |   |    |   └──verify-admin
+   |   |    ├── access-requests/
+   |   |    |   └──[id]/
    |   |    └──players/
    |   |        └──[id]/
    |   |            └──scores/
@@ -80,7 +78,7 @@ cricscore/
 
 * `src/app/` - App Router pages, layouts, loading, and error states.
 * `src/components/` - Reusable, Layout-specific components (headers, footers, sidebars) and UI components (e.g., shadcn/ui buttons, inputs)
-* `src/app/api/auth` - Contains backend basic pin-based verification with cookie storage.
+* `src/app/api/access-requests` - Admin-only routes to list, approve (with chosen role) and reject access requests, and delete unconverted requests. There is no public request endpoint: a sign up attempt with no approved request records a pending request in the user create hook in `lib/auth.ts`.
 * `src/app/api/players` - Contains backend routes to fetch, edit, create, delete and calculate players data & scores.
 * `src/lib/` - Utility functions, fetch wrappers, and shared constants.
 * `src/types/` - Global TypeScript interfaces and type definitions.
@@ -89,12 +87,12 @@ cricscore/
 
 - **Language / Runtime**: TypeScript, Node 20
 - **Framework**: Next.js 16 (App Router)
-- **Key dependencies**: @supabase/supabase-js, @google/genai, react, react-dom, tailwindcss, motion, gsap, lucide-react, sonner, clsx, tailwind-merge
+- **Key dependencies**: better-auth, drizzle-orm, pg, @supabase/supabase-js, @google/genai, react, react-dom, tailwindcss, motion, gsap, lucide-react, sonner, clsx, tailwind-merge
 - **Package manager**: npm
 
 ## Build approach
 
-<TBD, set by /scope>
+Skateboard (get a working slice fast, iterate in small steps)
 
 ## Specs
 
@@ -111,7 +109,7 @@ Stored in `context/feature-specs/`. Format: `context/feature-specs/feature-title
 - Mobile-first styling; desktop styles behind `lg:` breakpoint
 - Player names: `font-sans` + `font-bold`; everything else: `font-mono`
 - Zinc backgrounds; cyan for batting; purple for bowling; `#b9e03c` for animated underlines
-- Validate and parse request input before any logic; enforce auth before mutations
+- Validate and parse request input before any logic; every route handler calls `requireUser()` or `requireAdmin()` from `lib/auth.ts` first
 - Project metadata and relationships in PostgreSQL via Supabase; computed stats maintained by triggers
 - Shared infrastructure in `lib/`; UI composition only in `components/`; route handlers in `app/api/`
 
@@ -132,7 +130,7 @@ Stored in `context/feature-specs/`. Format: `context/feature-specs/feature-title
 
 ## Context files
 
-- [app/api/AGENTS.md](app/api/AGENTS.md): API routes — auth, players, scores, matches, assistant; cookie vs header auth, validation patterns
+- [app/api/AGENTS.md](app/api/AGENTS.md): API routes — access requests, players, scores, matches, assistant; Better Auth guards over the session with role re-read from the database, validation patterns
 - [components/AGENTS.md](components/AGENTS.md): UI by feature — RSC default, mobile-first, styling tokens, Sidebar/TopNav duality
 - [lib/AGENTS.md](lib/AGENTS.md): Shared infra — Supabase singletons, assistant orchestration (dual Gemini, temp 0, thoughtSignature)
-- [db/AGENTS.md](db/AGENTS.md): Schema — 4 tables, triggers, computed stats, standalone matches table, no match_id FK
+- [db/AGENTS.md](db/AGENTS.md): Schema — scoring tables plus Better Auth tables (`user`, `session`, `account`, `verification`, `access_requests`, `rateLimit`), triggers, computed stats, standalone matches table, no match_id FK

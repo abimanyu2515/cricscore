@@ -1,10 +1,14 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
+import { useIsAdmin } from '@/app/hooks/useIsAdmin'
+import { useSession } from '@/lib/auth-client'
 import StaggeredMenu from './StaggeredMenu'
 
 const Sidebar = () => {
   const pathname = usePathname()
+  const isAdmin = useIsAdmin()
+  const { data: session } = useSession()
 
   // Only show on homepage (preserve original invariant)
   if (pathname !== '/') {
@@ -18,16 +22,17 @@ const Sidebar = () => {
       ariaLabel: 'Go to overall stats',
       link: '/leaderboard',
     },
-    {
-      label: 'Manage Players',
-      ariaLabel: 'Manage or create new players',
-      link: '/admin',
-    },
+    ...(isAdmin
+      ? [{ label: 'Manage Players', ariaLabel: 'Manage or create new players', link: '/admin' }]
+      : []),
     {
       label: 'How to Use',
       ariaLabel: 'How to use CricScore',
       link: '/how-to-use',
     },
+    ...(session?.user
+      ? [{ label: 'Profile', ariaLabel: 'View your profile', link: '/profile' }]
+      : []),
   ]
 
   return (

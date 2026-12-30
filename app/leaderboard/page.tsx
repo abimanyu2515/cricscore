@@ -69,8 +69,10 @@ const Page = () => {
   useEffect(() => {
     const fetchPlayers = async () => {
       const res = await fetch('/api/players')
-      const data: leaderboardPlayerProps[] = await res.json()
-      setPlayers(data)
+      if (res.ok) {
+        const data: leaderboardPlayerProps[] = await res.json()
+        setPlayers(data)
+      }
       setLoading(false)
     }
     fetchPlayers()

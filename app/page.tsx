@@ -3,8 +3,6 @@
 import FilterRow from "@/components/ui/FilterRow"
 import TopNav from "@/components/ui/TopNav"
 import { useEffect, useState } from "react"
-import AddPlayerDialog from "@/components/ui/AddPlayerDialog"
-import AdminPinDialog from "@/components/ui/AdminPinDialog"
 import PlayerCardWrapper from "@/components/ui/PlayerCardWrapper"
 
 const Page = () => {
@@ -19,8 +17,6 @@ const Page = () => {
     } | null
   }>>([])
 
-  const [showAdminDialog, setShowAdminDialog] = useState(false)
-  const [showAddPlayer, setShowAddPlayer] = useState(false)
   const [activeFilter, setActiveFilter] = useState('ALL')
   const [loading, setLoading] = useState(true)
 
@@ -36,6 +32,7 @@ const Page = () => {
   useEffect(() => {
     const fetchPlayers = async () => {
       const res = await fetch('/api/players')
+      if (!res.ok) return
       const data = await res.json()
       setPlayers(data)
     }
@@ -50,24 +47,6 @@ const Page = () => {
   return (
     <div className="p-5">
       <TopNav />
-      <AdminPinDialog
-        isOpen={showAdminDialog}
-        onClose={() => setShowAdminDialog(false)}
-        onVerified={() => {
-          setShowAdminDialog(false)
-          window.location.href = '/admin'
-        }}
-      />
-      <AddPlayerDialog
-        isOpen={showAddPlayer}
-        onClose={() => setShowAddPlayer(false)}
-        onCreate={async () => {
-          setShowAddPlayer(false)
-          const res = await fetch('/api/players')
-          const data = await res.json()
-          setPlayers(data)
-        }}
-      />
       <FilterRow
         activeFilter={activeFilter}
         onFilterChange={setActiveFilter}

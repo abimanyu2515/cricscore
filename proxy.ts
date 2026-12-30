@@ -1,32 +1,30 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
+import type { NextRequest } from 'next/server'
+import { isPublicPath, hasSessionCookie, SIGN_IN_URL } from '@/lib/authRoutes'
 
-export function proxy(request: NextRequest) {
+// Deny by default: every path needs a signed-in user unless it is listed as
+// public in lib/authRoutes.ts. This proxy only makes an optimistic cookie
+// check; route handlers and server pages make the real session and role
+// checks through lib/auth.ts.
+export default function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
-  const accessCookie = request.cookies.get('cricscore_access')
+  if (isPublicPath(pathname)) return NextResponse.next()
 
-  const isAccessGranted = accessCookie?.value === 'granted'
+  if (hasSessionCookie(request.headers.get('cookie'))) return NextResponse.next()
 
-  const isAccessPage = pathname === '/access'
-  const isAdminAccessPage = pathname === '/admin-access'
-  const isVerifyAccessApi = pathname === '/api/auth/verify-access'
-  const isVerifyAdminApi = pathname === '/api/auth/verify-admin'
-
-  // Always allow the PIN entry pages and their APIs to load
-  if (isAccessPage || isAdminAccessPage || isVerifyAccessApi || isVerifyAdminApi) {
-    return NextResponse.next()
+  if (pathname.startsWith('/api/')) {
+    return NextResponse.json({ error: 'Not signed in', code: 'NOT_SIGNED_IN' }, { status: 401 })
   }
 
-  // Gate — site-wide access PIN (applies to every route)
-  if (!isAccessGranted) {
-    return NextResponse.redirect(new URL('/access', request.url))
-  }
-
-  return NextResponse.next()
+  const signIn = new URL(SIGN_IN_URL, request.url)
+  return NextResponse.redirect(signIn)
 }
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|manifest.json|sw.js|icon-.*\\.png).*)',
+    // Skip Next.js internals and static files
+    '/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
+    '/(api|trpc)(.*)',
   ],
 }

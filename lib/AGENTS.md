@@ -2,14 +2,21 @@
 
 ## Overview
 
-Shared utilities, database clients, and the AI assistant orchestration system. This is the only place business logic lives outside of API routes. All modules are server-safe (no `"use client"`) unless explicitly noted.
+Shared utilities, database clients, authentication (Better Auth server, guards, approval gate hooks), and the AI assistant orchestration system. This is the only place business logic lives outside of API routes. All modules are server-safe (no `"use client"`) unless explicitly noted.
 
 ## Key files
 
 | File | Owns |
 |---|---|
 | `supabase.ts` | Anon (`supabase`) and service-role (`supabaseAdmin`) clients; single-instance pattern |
-| `constants.ts` | App-wide constants: `TEAM_NAME`, `ACCESS_PIN`/`ADMIN_PIN` references, stat categories |
+| `auth.ts` | Better Auth server instance (Drizzle adapter, Google + email/password, database sessions and rate limiting, 30-day rolling sessions, session cookie cache off), user create hooks (approval gate and consume step), access guards `requireUser`, `requireAdmin`, `requireAdminPage`, `getSessionUser` (role re-read from the `user` row on every call) |
+| `authRoutes.ts` | Sign-in and sign-up URLs; `PUBLIC_PATHS` reachable signed out (sign-in, sign-up, `/api/auth`, `/api/cron`, manifest); optimistic session cookie check for `proxy.ts` |
+| `auth-client.ts` | Browser Better Auth client (`signIn`, `signUp`, `signOut`, Google) |
+| `authErrors.ts` | Plain-language mapping of Better Auth error codes to screen messages; raw codes never reach the browser |
+| `auth-schema.ts` | Drizzle schema for the Better Auth tables plus `access_requests` (source for `db/drizzle/` migrations) |
+| `db.ts` | Drizzle client over the `pg` driver for Better Auth (server only) |
+| `validateEmail.ts` | Shared email normalization/validation and display name validation used by forms and hooks |
+| `constants.ts` | App-wide constants |
 | `utils.ts` | `cn` (clsx + tailwind-merge), `formatDate`, `calculateStrikeRate`, `calculateEconomy` |
 | `playerStyles.ts` | Batting/bowling style labels and badge color mappings (cyan/purple) |
 | `playerRoster.ts` | In-memory player roster cache (5 min TTL) for assistant tools |
@@ -26,7 +33,6 @@ Shared utilities, database clients, and the AI assistant orchestration system. T
 
 Same as root. Additionally:
 - `npx tsc --noEmit` — type-check only (used in CI)
-- Load test assistant: `node scripts/load-test-assistant.mjs`
 
 ## Conventions
 
@@ -49,10 +55,14 @@ Same as root. Additionally:
 - **Player roster cache**: 5 min TTL means new players won't appear in assistant until cache refresh or `invalidatePlayerRosterCache()`
 - **Duplicate call detection**: Tracks `(toolName, argsHash)` per conversation; forces final round to text-only if duplicate detected
 - **Bowling milestone metric**: `getFirstToReachMilestone` requires `metric: "runs" | "wickets"` — no default, model must specify
+- **Role authority**: `getSessionUser()` loads the session, then re-reads `role` from the `user` row (session cookie cache stays off), so a SQL role change applies on the next request. Never trust a client-side role or a cached claim; the server guard result is the authority.
+- **Approval gate**: the user create hooks in `auth.ts` are the gate — only an `approved` access request passes, a `used` request is refused as already existing, an unapproved attempt records a pending row (reviving a rejected row with decider fields cleared) and is refused, and the consume update is conditional on `status = 'approved'`
 
 ## Agent skills
 
-None specific to this area.
+- [better-auth-best-practices](.agents/skills/better-auth-best-practices/): `better-auth/skills`, Better Auth server and client configuration
+- [better-auth-security-best-practices](.agents/skills/better-auth-security-best-practices/): `better-auth/skills`, auth hardening, rate limiting, trusted origins, sessions
+- [email-and-password-best-practices](.agents/skills/email-and-password-best-practices/): `better-auth/skills`, email/password flows and policies
 
 ## Related specs
 

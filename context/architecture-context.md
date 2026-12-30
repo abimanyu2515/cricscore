@@ -7,6 +7,7 @@
 | Framework        | Next.js 16 + TypeScript | Full-stack app with server/client boundaries                   |
 | UI               | Tailwind     | Component composition and styling                              |                       |
 | Database         | Supabse  + PostgreSQL     | Relational metadata: players, match scores and score computation |
+| Authentication   | Better Auth             | Sign-in (Google + email/password), access requests (created on sign up attempt), sessions and the admin role, stored in Postgres via Drizzle |
 
 
 ## System Boundaries
@@ -26,14 +27,18 @@
 
 ## Auth and Collaboration Model
 
-- Only verified users with 5-digit pin can access the app.
-- Only authenticated users can access protected routes.
-- Only the admins can edit players name/role and edit/delete scores of existing matches. 
+- Better Auth runs in this app with the Drizzle adapter on Supabase Postgres (`lib/auth.ts`, schema in `lib/auth-schema.ts`). Trying to sign up sends the access request (recorded as pending by the user create hook when no approved request exists; there is no separate request access page). An admin approves it in `/admin` under MANAGE USERS, choosing the role (member or admin) the account receives, and the person signs up again with that email. Only an approved email can create an account; approval is consumed on sign up in the `access_requests` table and its stored role becomes the new user's role. No account exists before approval.
+- `proxy.ts` denies by default with an optimistic session cookie check: only the paths in `lib/authRoutes.ts` are reachable signed out. Signed-out pages redirect to `/sign-in`; signed-out API calls get 401. Route handlers and pages make the real checks.
+- The admin role is the `role` column on the Better Auth `user` row (`admin` or `member`), set only from SQL and re-read from the database on every guard. Sign up input can never set it.
+- `lib/auth.ts` owns the access rules: `requireUser()` and `requireAdmin()` for route handlers, `requireAdminPage()` for server pages and layouts.
+- Admin only: access requests, adding matches, adding/editing/deleting players, editing/deleting scores. Any signed-in user: all reads, the assistant, adding scores.
+- `useIsAdmin()` only hides controls in the UI. It is never the access check.
+- Users, sessions, roles and access requests live in Postgres (`user`, `session`, `account`, `verification`, `access_requests`; generated migration in `db/drizzle/`). App users are not linked to `players`.
 
 ## Starter System Designs
 
 - This is a mobile-first web app which was already built and depolyed.
-- By default there will be a add new player card. User click the add new player card, a dialog appears the user enter the name and chooses the role .
+- Admins add players from `/admin`: "+ ADD PLAYER" opens a dialog where the admin enters the name and chooses the role.
 - The player data is stored in the DB. A new player card will be added in the home page.
 - When the user adds score to a player, the total runs should match the division of runs.
 - The personals stats and overall stats are retrieved from computed stats.
@@ -50,3 +55,5 @@
 ## Invariants
 
 1. Client components are used only where browser interactivity or real-time state requires them.
+2. Every route handler calls a guard from `lib/auth.ts` before any other logic, except `/api/cron/*`, which only Vercel Schedules can invoke.
+3. `POST /api/matches` and `POST /api/players` require the admin role.

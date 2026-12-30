@@ -1,7 +1,11 @@
 import { supabase, supabaseAdmin } from "@/lib/supabase";
 import { NextResponse } from "next/server";
+import { requireUser } from "@/lib/auth";
 
 export async function GET( request: Request, { params }: { params: Promise<{ id: string }> } ) {
+    const denied = await requireUser()
+    if (denied) return denied
+
     const { id } = await params
     const { searchParams } = new URL(request.url)
     const date = searchParams.get('date')
@@ -26,6 +30,9 @@ export async function GET( request: Request, { params }: { params: Promise<{ id:
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+    const denied = await requireUser()
+    if (denied) return denied
+
     const { id } = await params
     const body = await request.json()
 

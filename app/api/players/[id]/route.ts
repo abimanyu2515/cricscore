@@ -1,6 +1,7 @@
 import { invalidatePlayerRosterCache } from "@/lib/playerRoster";
 import { supabase, supabaseAdmin } from "@/lib/supabase";
 import { NextResponse } from "next/server";
+import { requireAdmin, requireUser } from "@/lib/auth";
 
 const VALID_BOWLING_STYLES = ['Fast', 'Fast-medium', 'Medium-fast', 'Medium', 'Off spin', 'Leg spin'] as const
 
@@ -16,6 +17,9 @@ function normalizeBowlingStyle(v: unknown): string {
 }
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
+    const denied = await requireUser()
+    if (denied) return denied
+
     const { id } = await params
 
     let res: any = await supabase
@@ -70,6 +74,9 @@ export async function PATCH(
     request: Request,
     { params }: { params: Promise<{ id: string }> }
 ) {
+    const denied = await requireAdmin()
+    if (denied) return denied
+
     const { id } = await params
     const body = await request.json()
     const { name, role, batting_hand, bowling_hand, bowling_style } = body
@@ -117,6 +124,9 @@ export async function DELETE(
     request: Request,
     { params }: { params: Promise<{ id: string }> }
 ) {
+    const denied = await requireAdmin()
+    if (denied) return denied
+
     const { id } = await params
 
     const { error } = await supabaseAdmin

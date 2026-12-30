@@ -11,7 +11,7 @@ A chat-based assistant named "LYST" that answers natural-language questions abou
 ### Request flow
 
 1. Client sends the user's message from `components/assistant/AssistantChat.tsx` (`"use client"` — needs streaming/interactivity) to `app/api/assistant/route.ts`.
-2. Route handler sits behind the existing `cricscore_access` cookie gate in `proxy.ts` — no separate auth layer needed.
+2. Route handler sits behind the Clerk gate in `proxy.ts` and calls `requireUser()` — no separate auth layer needed.
 3. Route calls `models.generateContent` on the Gemini API (`lib/gemini.ts`) with `tools: [{ functionDeclarations: [...] }]` built from the tool list below, plus `systemInstruction` (see System Prompt Rules).
 4. If the model responds with a `functionCall` part, the route executes the corresponding `lib/` function using `functionCall.args` directly (Gemini returns args as a structured object, not a JSON string — no `JSON.parse` needed) and appends a `functionResponse` part to `contents` for a second `generateContent` call. The raw tool result is never returned to the user directly.
 5. Final natural-language answer (from `response.text`) streams back to the client.
@@ -76,7 +76,7 @@ A chat-based assistant named "LYST" that answers natural-language questions abou
 
 - **No mutations.** The assistant never creates, edits, or deletes players or score entries. Natural-language score parsing (if built later) only produces a structured draft that still passes through the existing validated `POST /api/players/[id]/scores` endpoint — it is a separate feature unit, not part of this spec.
 - **No opponent-team queries until `match_label` data is verified.** `getPlayerVsOpponentStats` assumes `match_label` reliably stores opponent names. Do not ship this tool until a `SELECT DISTINCT match_label` audit confirms consistent naming (or a normalization/matching strategy is added).
-- **No admin actions.** The assistant cannot bypass admin PIN requirements; anything currently gated to admins in `architecture-context.md` stays gated.
+- **No admin actions.** The assistant cannot bypass admin role requirements; anything currently gated to admins in `architecture-context.md` stays gated.
 - **No cross-team data.** This is a single-team app; the assistant only ever reasons over THUNDERBOLTS data.
 - **No new database writes for assistant state.** Conversation history is not persisted server-side beyond what's needed for the current session's completion loop.
 - **General cricket knowledge questions unrelated to team data** are answered from the model's own knowledge, without tool calls — this is in scope but should be clearly distinguishable in the system prompt from team-data answers.
