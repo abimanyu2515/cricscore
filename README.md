@@ -15,23 +15,25 @@ CricScore is a mobile-first Next.js cricket score tracker for managing players, 
 
 ## Core Features
 
-- Site-wide access gate with a 5-digit PIN (`/access`), enforced by `proxy.ts` (30-day `httpOnly` cookie)
-- Admin gate (`/admin-access` + `AdminPinDialog`) for `/admin` and score-entry edits — stateless, re-prompted every visit
+- Sign-in with Better Auth (Google or email and password); new accounts need admin approval, requested automatically on the first sign up attempt
+- Admin role for `/admin`, adding players and matches, and editing/deleting players and scores, checked on the server (`lib/auth.ts`)
 - Player listing with role filters (Batsman, Bowler, All-rounder) via `FilterRow`
-- Add players (any authenticated user) with expanded style selects; edit/delete players (admin only)
+- Add players with expanded style selects, and edit/delete them (admin only)
 - Per-player profile (`/player/[id]/profile`) with `ProfileHeader`, `StatsGrid`, and filtered `MatchHistory`
 - Add score (`/player/[id]/add-score`) and edit score (`/player/[id]/add-score/[entryId]/edit`) with server-side run-breakdown validation
 - Leaderboard (`/leaderboard`) with `LeaderBoardTable` — sticky name column, horizontally scrollable stats, rank-1 highlighted
 - Match History filter by month + year (`ListFilter` button + dialog)
 - Player batting/bowling style display (`Right/Left-hand bat • Right/Left-arm {Fast,Medium,Off spin,…}`)
 - Single-tap to add score / long-press to view profile (`app/hooks/useLongPress.ts` with scroll/move guards)
-- Overlay Sidebar (`components/ui/Sidebar.tsx`) triggered from `TopNav` — menus: Overall Stats (`/leaderboard`), Manage Players (`/admin`)
+- Overlay Sidebar (`components/ui/Sidebar.tsx`) triggered from `TopNav` — menus: Overall Stats (`/leaderboard`), Manage Players (`/admin`), How to Use (`/how-to-use`)
+- Matches page (`/matches`) — team-level fixtures with results, scores, overs, location, date, type; admins can add via `AddMatchDialog`
+- How to Use guide (`/how-to-use`) — step-by-step expandable cards covering getting access, adding players, scoring, profiles, leaderboard, matches, and admin actions
 
 ## AI Assistant
 
 LYST — natural-language cricket stats assistant on `/` (floating `ASK LYST` button in `components/ui/TopNav.tsx:5` → `components/assistant/AssistantChat.tsx:1`) powered by Gemini function calling. Answers questions about player performance, comparisons, and statistics conversationally without exposing tool internals.
 
-- **Route:** `POST /api/assistant` (`app/api/assistant/route.ts:15`) — accepts `{message, history}` (history capped to last 10, message max 2000 chars), builds `Content[]` stateless and delegates to `runAssistantTurn` (`lib/assistant/assistantOrchestrator.ts:45`). Gated behind `cricscore_access` cookie in `proxy.ts`.
+- **Route:** `POST /api/assistant` (`app/api/assistant/route.ts:15`) — accepts `{message, history}` (history capped to last 10, message max 2000 chars), builds `Content[]` stateless and delegates to `runAssistantTurn` (`lib/assistant/assistantOrchestrator.ts:45`). Gated behind the Better Auth session in `proxy.ts`.
 - **Orchestrator:** `runAssistantTurn` loops `generateContent` until no `functionCall` parts remain, handling parallel calls in one turn and pushing `candidate.content` as-is to preserve `thoughtSignature` (`lib/assistant/assistantOrchestrator.ts:104`).
 
 ### Tool tiers
@@ -70,37 +72,39 @@ All declarations in `lib/assistant/assistantTools.ts:61` (dispatcher `executeToo
 
 The assistant cannot determine order of events **within** a single match (e.g., which of two players who reached a milestone in the same match did so first) — only final match totals per player are recorded (`score_entries.match_date` + aggregates), no in-match sequence data. `getFirstToReachMilestone` returns `tied: true` with all players at the earliest `matchDate` in this case, and the assistant reports it as a tie rather than guessing.
 
-### Testing the assistant under load
-
-- **Script:** `scripts/load-test-assistant.mjs:1` — fires `CONCURRENCY` (default 10) concurrent `POST /api/assistant` requests spanning Tier 1/2/3 queries; authenticates once via `POST /api/auth/verify-access` and reuses the `cricscore_access` cookie.
-- **Run:** `node scripts/load-test-assistant.mjs` (or `BASE_URL=https://your-app.vercel.app CONCURRENCY=10 node scripts/load-test-assistant.mjs`); auto-loads `ACCESS_PIN` from `.env.local`.
-- **Checks:** concurrent request handling, rate-limit (`429`) vs success breakdown, average/slowest response time, and that no `MAX_TOOL_ROUNDS` or redirect-to-`/access` regressions occur.
-
 ## Access Control
 
-Enforced by `proxy.ts:3` (site-wide) plus the admin dialog on `/admin`:
+Better Auth handles sign-in, with accounts, sessions, and roles stored in the Supabase Postgres database (Drizzle adapter, schema in `lib/auth-schema.ts`). `proxy.ts` gates the site with an optimistic session cookie check and `lib/auth.ts` guards every route handler with the real session and role from the database:
 
-1. **Site access:** every route except `/access`, `/admin-access`, `/api/auth/verify-access`, `/api/auth/verify-admin` requires `cricscore_access=granted`. Missing cookie → `302 /access`. Set by `POST /api/auth/verify-access` (`app/api/auth/verify-access/route.ts:16`) with `maxAge: 30 days`, `httpOnly`, `sameSite: lax`.
-2. **Admin access:** `/admin` renders `AdminPinDialog` on every visit; verification calls `POST /api/auth/verify-admin` (`app/api/auth/verify-admin/route.ts:14`). **No persistent `cricscore_admin` cookie is used** — access is not remembered (see `context/project-overview.md:5`). The current `verify-admin` handler re-sets `cricscore_access` for 1 minute as a side-effect; `proxy.ts` does not check a separate admin cookie.
+1. **Site access:** every path except those in `lib/authRoutes.ts` needs a signed-in user. Signed-out pages redirect to `/sign-in`; signed-out API calls return 401.
+2. **New accounts:** trying to sign up sends an access request automatically. An admin approves it in `/admin` under MANAGE USERS, choosing the role (member or admin) the account will receive, and the person signs up again with that email (no mail involved; see the amendments in spec 0002). Only an approved email can create an account; approval is consumed on sign up (`access_requests` table).
+3. **Admin access:** the `role` column on the Better Auth user (`admin` or `member`), set only from SQL. Admin API calls from anyone else return 403.
+
+The migration decision and build plan are in `docs/specs/0002-better-auth-migration/index.md`; the generated SQL is in `db/drizzle/`.
 
 ## App Flow
 
 ```mermaid
 flowchart TD
-  A[Any / route] --> B{Access PIN valid?}
-  B -- No --> C[/access/]
+  A[Any / route] --> B{Signed in?}
+  B -- No --> C[/sign-in]
   B -- Yes --> D[Home /]
   D --> E[Filter & Browse Players - FilterRow]
   E --> F[Tap card -> Add Score /player/:id/add-score]
   E --> G[Long-press card -> Profile /player/:id/profile]
   F --> H[Submit -> validation -> score_entries]
   G --> I[StatsGrid + MatchHistory]
-  I --> J[Edit Entry /player/:id/add-score/:entryId/edit - admin PIN required]
+  I --> J[Edit Entry /player/:id/add-score/:entryId/edit - admin only]
   I --> K[Filter MatchHistory by month/year]
   D --> L[Leaderboard /leaderboard - LeaderBoardTable]
-  D --> M{Sidebar -> Manage Players?}
-  M -- Yes --> N[/admin - AdminPinDialog/]
-  N --> O[ManagePlayers / AdminPlayerList]
+  D --> M{Matches?}
+  M -- Yes --> N[/matches - MatchResults + AddMatchDialog]
+  D --> O{How to Use?}
+  O -- Yes --> P[/how-to-use - GuideStepperCard]
+  D --> Q{Sidebar -> Manage Players?}
+  Q -- Yes --> R[/admin - admin only/]
+  R --> S[ManagePlayers / AdminPlayerList]
+  R --> T[AccessRequests - approve or reject]
 ```
 
 ## Player Card Interaction
@@ -120,8 +124,8 @@ flowchart LR
   R --> DB[(Supabase DB)]
   W --> DB
 
-  UI -->|POST /api/auth/verify-access| API
-  UI -->|POST /api/auth/verify-admin| API
+  UI -->|GET/PATCH /api/access-requests*| API
+  API --> CL[Better Auth + access_requests]
   UI -->|GET /api/players| API
   UI -->|POST/PATCH/DELETE /api/players*| API
   UI -->|GET/POST/PATCH /api/players/:id/scores*| API
@@ -167,14 +171,15 @@ Validation lives in `app/api/players/[id]/scores/route.ts` and `app/api/players/
 
 | Route | Purpose |
 |---|---|
-| `/access` | Site-wide 5-digit PIN gate |
-| `/admin-access` | Admin 4-digit PIN gate (standalone page) |
-| `/` | Player cards grid, `FilterRow`, `AddPlayerCard`/`AddPlayerDialog`, `TopNav` + `Sidebar` |
+| `/sign-in`, `/sign-up` | Better Auth sign-in, and sign-up for approved users |
+| `/` | Player cards grid, `FilterRow`, `TopNav` + `Sidebar` |
 | `/leaderboard` | Batting/Bowling `LeaderBoardTable` with `LeaderBoardTabs` |
-| `/admin` | `ManagePlayers` — edit `name`/`role`/`batting_hand`/`bowling_hand`/`bowling_style`, delete player (admin PIN dialog) |
+| `/admin` | `ManagePlayers` — edit `name`/`role`/`batting_hand`/`bowling_hand`/`bowling_style`, delete player, approve or reject access requests (admin only) |
 | `/player/[id]/profile` | `ProfileHeader` + `StatsGrid` + `MatchHistory` (filterable) |
 | `/player/[id]/add-score` | `ScoreHeader` + `DateMatchRow` + `StatInputCard` + `ScoreAction` — create entry |
-| `/player/[id]/add-score/[entryId]/edit` | Edit existing entry (match_date/label read-only) + delete entry |
+| `/player/[id]/add-score/[entryId]/edit` | Edit existing entry (match_date/label read-only) + delete entry (admin only) |
+| `/matches` | Team fixtures grid (`MatchResults`), admins can add via `AddMatchDialog` |
+| `/how-to-use` | Expandable step-by-step guide for all core flows |
 
 `components/ui/Sidebar.tsx:24` currently returns `null` outside `/` (only homepage shows the hamburger), though `context/feature-specs/create-sidebar.md` intended it on all routes — TopNav is present on other routes but the trigger is home-only. `BottomNav` (`app/components/BottomNav.tsx`) has been removed.
 
@@ -182,10 +187,11 @@ Validation lives in `app/api/players/[id]/scores/route.ts` and `app/api/players/
 
 | Endpoint | Methods | Description |
 |---|---|---|
-| `/api/auth/verify-access` | `POST` | Verifies `ACCESS_PIN`, sets `cricscore_access` (`30d`) |
-| `/api/auth/verify-admin` | `POST` | Verifies `ADMIN_PIN` (re-sets `cricscore_access` for 1 min; no admin cookie) |
+| `/api/access-requests` | `GET` (admin, `?status=&page=`, 50 per page) | List requests with linked accounts |
+| `/api/access-requests/[id]` | `PATCH` (admin) / `DELETE` (admin, requests only) | Approve with role / reject / remove a request; user deletion lives at `/api/admin/users/[id]` |
+| `/api/auth/[...all]` | `GET`, `POST` | Better Auth handler (sign up, sign in, Google) |
 | `/api/players` | `GET` | List players + `computed_stats` + `derived_stats` (single-query aggregation) |
-| `/api/players` | `POST` | Create player `{name, role, batting_hand, bowling_hand, bowling_style}` |
+| `/api/players` | `POST` | Create player `{name, role, batting_hand, bowling_hand, bowling_style}` (admin) |
 | `/api/players/[id]` | `GET`, `PATCH`, `DELETE` | Read/update/delete player (style fields with migration fallback) |
 | `/api/players/[id]/scores` | `GET`, `POST` | List/create score entries |
 | `/api/players/[id]/scores/[entryId]` | `GET`, `PATCH`, `DELETE` | Read/update/delete single entry (includes delete-score flow + toast) |
@@ -193,27 +199,36 @@ Validation lives in `app/api/players/[id]/scores/route.ts` and `app/api/players/
 
 All handlers use `supabase` (anon) for reads and `supabaseAdmin` (service role) for writes, with input validation at the boundary.
 
+### Supabase keep-alive (scheduled)
+
+Supabase free-tier projects pause after 7 days of inactivity. `app/api/cron/keepalive/route.ts` runs a one-row read (`players.select('id').limit(1)`) daily at 03:00 UTC via a **Vercel Schedules** private function target (`supabase-keepalive` in `vercel.json`, `schedule/v1beta` trigger, `@vercel/schedules` `handleSchedule`). It has no public route and needs no secret; only Vercel's scheduler can invoke it. Hobby plan adds up to 15 min jitter.
+
+- Run now: `vercel schedules invoke supabase-keepalive`
+- History: `vercel schedules executions list supabase-keepalive --since 7d`
+- Do not rename the schedule (renaming resets its state/history).
+
 ## Project Structure
 
 ```
 cricscore/
-├── proxy.ts                          # site-wide cookie gate (matcher excludes _next/static, etc.)
+├── proxy.ts                          # Better Auth gate, deny by default (public paths in lib/authRoutes.ts)
 ├── next.config.js / tsconfig.json / postcss.config.mjs
 ├── app/
 │   ├── layout.tsx / globals.css      # fonts (Geist/Rajdhani/Share_Tech_Mono), Toaster, Analytics, SW registration
 │   ├── page.tsx                      # home: fetch /api/players, FilterRow, PlayerCardWrapper grid, ASK LYST
-│   ├── access/page.tsx               # 5-digit PIN gate
-│   ├── admin-access/page.tsx         # 4-digit PIN gate
-│   ├── admin/page.tsx                # admin panel (AdminPinDialog + ManagePlayers)
+│   ├── sign-in/ sign-up/   # Better Auth pages
+│   ├── admin/page.tsx                # role check, then AdminPanel
 │   ├── leaderboard/page.tsx          # Overall Stats: tabs + LeaderBoardTable (sorting)
+│   ├── matches/page.tsx              # Team fixtures grid (MatchResults + AddMatchDialog)
+│   ├── how-to-use/page.tsx           # Expandable guide (GuideStepperCard)
 │   ├── player/[id]/profile/page.tsx # ProfileHeader/StatsGrid/MatchHistory
 │   ├── player/[id]/add-score/page.tsx
 │   ├── player/[id]/add-score/[entryId]/edit/page.tsx
-│   ├── hooks/useLongPress.ts
+│   ├── hooks/ useLongPress.ts, useIsAdmin.ts
 │   └── api/
 │       ├── assistant/route.ts        # LYST chat — {message,history} → runAssistantTurn
-│       ├── auth/verify-access/route.ts
-│       ├── auth/verify-admin/route.ts
+│       ├── access-requests/route.ts
+│       ├── access-requests/[id]/route.ts
 │       └── players/
 │           ├── route.ts
 │           ├── [id]/route.ts
@@ -222,12 +237,15 @@ cricscore/
 │               └── [entryId]/route.ts
 ├── components/
 │   ├── assistant/ AssistantChat.tsx, AssistantMessage.tsx
-│   ├── ui/  AddPlayerCard.tsx, AddPlayerDialog.tsx, AdminPinDialog.tsx, ConfirmDeleteDialog.tsx, FilterRow.tsx, PlayerCard.tsx, PlayerCardWrapper.tsx, Sidebar.tsx, TopNav.tsx, StarBorder.tsx
-│   ├── admin/  AdminHeader.tsx, AdminPlayerItem.tsx, AdminPlayerList.tsx, ManagePlayers.tsx
+│   ├── ui/  AddPlayerCard.tsx, AddPlayerDialog.tsx, ConfirmDeleteDialog.tsx, FilterRow.tsx, PlayerCard.tsx, PlayerCardWrapper.tsx, Sidebar.tsx, TopNav.tsx, StarBorder.tsx, GuideStepperCard.tsx
+│   ├── auth/   AuthShell.tsx
+│   ├── admin/  AccessRequests.tsx, AdminPanel.tsx, AdminHeader.tsx, AdminPlayerItem.tsx, AdminPlayerList.tsx, ManagePlayers.tsx
 │   ├── leaderboard/ LeaderBoardHeader.tsx, LeaderBoardTable.tsx, LeaderBoardTabs.tsx
 │   ├── profile/ MatchHistory.tsx, MatchHistoryFilterDialog.tsx, MatchHistoryItem.tsx, ProfileHeader.tsx, StatsGrid.tsx
-│   └── addScore/ DateMatchRow.tsx, ScoreAction.tsx, ScoreHeader.tsx, StatInputCard.tsx
+│   ├── addScore/ DateMatchRow.tsx, ScoreAction.tsx, ScoreHeader.tsx, StatInputCard.tsx
+│   └── matches/ MatchResults.tsx, MatchResultCard.tsx, AddMatchDialog.tsx
 ├── lib/
+│   ├── auth.ts / authRoutes.ts       # access guards, public paths
 │   ├── supabase.ts / constants.ts / playerStyles.ts / utils.ts
 │   ├── playerRoster.ts               # cached roster (CACHE_TTL_MS 5min)
 │   ├── duplicateCallDetect.ts        # canonical duplicate tool-call detection
@@ -241,7 +259,6 @@ cricscore/
 │       └── geminiRetry.ts            # legacy single-queue backoff helper
 ├── types/ leaderboardProps.ts, playerCardProps.ts, profileHeaderProps.ts, statsGridProps.ts, dateMatchRowProps.ts, matchHistoryItemProps.ts, scoreHeaderProps.ts, statInputCardProps.ts
 ├── db/schema.sql
-├── scripts/load-test-assistant.mjs   # concurrent load tester for /api/assistant
 ├── context/ project-overview.md, architecture-context.md, code-standards.md, ai-workflow-rules.md, progress-tracker.md, feature-specs/
 └── public/ logo.png, manifest.json, sw.js
 ```
@@ -256,8 +273,11 @@ Create `.env.local`:
 NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
 SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
-ACCESS_PIN=5_digit_site_pin
-ADMIN_PIN=4_digit_admin_pin
+BETTER_AUTH_SECRET=at_least_32_random_characters
+BETTER_AUTH_URL=http://localhost:3000
+DATABASE_URL=postgresql://...supabase_transaction_pooler...   # server only, Better Auth via Drizzle
+GOOGLE_CLIENT_ID=your_google_client_id
+GOOGLE_CLIENT_SECRET=your_google_client_secret
 GEMINI_API_KEY=your_gemini_api_key   # required for AI Assistant (LYST) — Gemini function calling
 ```
 

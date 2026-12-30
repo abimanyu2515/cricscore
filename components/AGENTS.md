@@ -12,7 +12,11 @@ UI composition layer organized by feature. Each subfolder owns a distinct surfac
 | `ui/TopNav.tsx` | Desktop navbar (hidden lg:flex) with OVERALL STATS, MANAGE PLAYERS, ASK LYST |
 | `ui/PlayerCard.tsx` | Player card: single-tap → add score, long-press → profile |
 | `ui/AddPlayerDialog.tsx` | Dialog for creating players (name, role, batting/bowling hand/style) |
-| `ui/AdminPinDialog.tsx` | Admin pin prompt for protected actions |
+| `auth/AuthShell.tsx` | Centred layout for the sign-in and sign-up pages (no waitlist page; a sign up attempt records the access request) |
+| `auth/SignInForm.tsx`, `auth/SignUpForm.tsx`, `auth/GoogleButton.tsx` | Better Auth email/password and Google forms; errors shown through the `lib/authErrors.ts` mapping |
+| `auth/AccountMenu.tsx`, `auth/SignOutButton.tsx` | Signed-in account menu and sign-out on the Better Auth client session |
+| `admin/AdminPanel.tsx` | `/admin` UI; the page itself checks the role on the server |
+| `admin/AccessRequests.tsx` | MANAGE USERS: approve pending requests with a chosen role (member/admin) or reject them, delete unconverted requests, and delete app users on used rows except your own account |
 | `ui/ConfirmDeleteDialog.tsx` | Generic delete confirmation |
 | `profile/ProfileHeader.tsx` | Player name, role, batting/bowling style badges |
 | `profile/StatsGrid.tsx` | Grid of computed stats (runs, avg, SR, wickets, economy, HS, BBM) |
@@ -42,6 +46,7 @@ Same as root.
 - **No business logic in components**: Data fetching in route/pages, mutations via `fetch` to API routes, complex logic in `lib/`
 - **TypeScript**: Props interfaces in `types/` (e.g., `PlayerCardProps`, `LeaderBoardTableProps`); strict mode, no `any`
 - **Component naming**: PascalCase file = PascalCase export; one default export per file
+- **Admin controls**: hide with `useIsAdmin()` (`app/hooks/useIsAdmin.ts`); the API must still enforce the role
 
 ## Gotchas
 
@@ -59,6 +64,7 @@ None specific to this area.
 
 ## Related specs
 
+- `docs/specs/0002-better-auth-migration/index.md` (Better Auth; supersedes `context/feature-specs/clerk-auth.md`)
 - `context/feature-specs/create-sidebar.md`
 - `context/feature-specs/refactor-overall-stats.md`
 - `context/feature-specs/player-role-expansion.md`

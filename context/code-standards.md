@@ -30,7 +30,7 @@
 ## API Routes
 
 - Validate and parse request input before any logic runs.
-- Enforce auth and project ownership checks before any mutation.
+- Enforce auth before any other logic: call `requireUser()` or `requireAdmin()` from `lib/auth.ts` first and return its response if it is not null.
 - Return consistent, predictable response shapes.
 - Keep route handlers thin — push complexity into shared modules or background tasks.
 

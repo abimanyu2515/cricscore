@@ -1,6 +1,7 @@
 'use client'
 
 import { ChevronLeft } from "lucide-react"
+import AccessRequestBell from "@/components/admin/AccessRequestBell"
 
 type AdminHeaderProps = {
   onExit?: () => void
@@ -15,7 +16,10 @@ const AdminHeader = ({ onExit }: AdminHeaderProps) => {
             <span>EXIT ADMIN</span>
         </button>
 
-        <h1 className="text-red-500">{'// ADMIN PANEL'}</h1>
+        <div className="flex items-center gap-3">
+            {/* <AccessRequestBell /> */}
+            <h1 className="text-red-500">{'// ADMIN PANEL'}</h1>
+        </div>
     </div>
   )
 }

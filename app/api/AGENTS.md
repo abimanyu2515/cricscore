@@ -2,15 +2,18 @@
 
 ## Overview
 
-Authenticated request handlers for the CricScore app. Handles pin-based user authentication, admin verification, player CRUD, score entry with validation, match fixtures, and the AI assistant endpoint. All routes enforce the `cricscore_access` cookie gate via `proxy.ts` middleware.
+Authenticated request handlers for the CricScore app. Handles access requests, player CRUD, score entry with validation, match fixtures, and the AI assistant endpoint. Better Auth provides sign-in (handler mounted at `api/auth/[...all]` backed by database sessions); `proxy.ts` makes an optimistic signed-out check and each handler makes the real session and role check through `lib/auth.ts`.
 
 ## Key files
 
 | File | Owns |
 |---|---|
-| `auth/verify-access/route.ts` | 5-digit pin verification, sets 30-day `cricscore_access` cookie |
-| `auth/verify-admin/route.ts` | 4-digit admin pin verification, no cookie (per-request only) |
-| `players/route.ts` | GET all players with computed stats, POST new player |
+| `auth/[...all]/route.ts` | Better Auth handler, mounted by the Next.js handler helper (public; Better Auth rate limiting on) |
+| `access-requests/route.ts` | GET access requests by status filter, defaulting to pending (admin). No public POST: sign up attempts record requests in the `lib/auth.ts` user create hook |
+| `access-requests/[id]/route.ts` | PATCH approve (with chosen role member/admin) or reject an access request (admin); DELETE an unconverted request (admin, `used` rows answer 409) |
+| `admin/users/[id]/route.ts` | DELETE an app user behind a used request (admin; deleting your own account is refused 409; sessions and accounts cascade) |
+| `cron/keepalive/route.ts` | Keep-alive invoked by Vercel Schedules (public path, no signed-in user, no `requireUser` guard) |
+| `players/route.ts` | GET all players with computed stats, POST new player (admin) |
 | `players/[id]/route.ts` | GET single player, PATCH name/role (admin), DELETE player (admin) |
 | `players/[id]/scores/route.ts` | POST new score entry with run-division validation |
 | `players/[id]/scores/[entryId]/route.ts` | PATCH score (admin), DELETE score (admin) |
@@ -23,8 +26,8 @@ Same as root: `npm run dev`, `npm run build`, `npm run lint -- --fix`, `npm run 
 
 ## Conventions
 
-- All routes are protected by `proxy.ts` middleware checking `cricscore_access` cookie (except `verify-access` and `verify-admin` which establish it)
-- Admin routes (`verify-admin`, player PATCH/DELETE, score PATCH/DELETE, matches POST) require additional `admin_pin` header validated against `ADMIN_PIN` env var
+- Every handler starts with `const denied = await requireUser()` (or `requireAdmin()`) and returns `denied` if it is not null. The exceptions are `auth/[...all]` (the Better Auth handler itself) and `cron/*` (keep-alive invoked by Vercel Schedules with no signed-in user)
+- Admin routes: access requests list/decide/delete, admin user delete, player POST/PATCH/DELETE, score PATCH/DELETE, matches POST
 - Request validation happens before any logic: parse JSON, check required fields, return 400 for invalid input
 - Supabase access: use `supabase` (anon client) for reads, `supabaseAdmin` (service role) for writes that bypass RLS
 - Response shape: `{ data: ... }` on success, `{ error: string }` on failure with appropriate HTTP status
@@ -34,7 +37,7 @@ Same as root: `npm run dev`, `npm run build`, `npm run lint -- --fix`, `npm run 
 
 ## Gotchas
 
-- **Cookie vs header auth**: User auth = cookie (30 days). Admin auth = `admin_pin` header every request (no cookie stored). Do not conflate.
+- **401 vs 403**: 401 = not signed in, 403 = signed in without the admin role. The role is re-read from the `user` row on every guard call (session cookie cache off), so a SQL role change applies on the next request with no redeploy and no re-login.
 - **Run division validation**: `players/[id]/scores/route.ts` enforces `singles + doubles*2 + triples*3 + fours*4 + sixes*6 === runs` before insert
 - **Bowling validation**: If `overs_bowled > 0` then `runs_given` and `wickets` must be present; if `wickets > 0` then `overs_bowled` must be > 0
 - **Computed stats trigger**: `score_entries` insert/update/delete fires `trigger_recalculate()` which updates `computed_stats` — do not manually compute in routes
@@ -48,6 +51,7 @@ None specific to this area.
 
 ## Related specs
 
+- `docs/specs/0002-better-auth-migration/index.md` (Better Auth; supersedes `context/feature-specs/clerk-auth.md`)
 - `context/feature-specs/player-role-expansion.md`
 - `context/feature-specs/match-history-filter.md`
 - `context/feature-specs/ai-assistant.md`

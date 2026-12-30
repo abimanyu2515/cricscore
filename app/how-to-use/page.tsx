@@ -27,16 +27,16 @@ const HowToUsePage = () => {
             <span className="text-cyan-300">HOW TO USE</span><span className="text-[#b9e03c]"> CRICSCORE</span>
           </h1>
           <p className="font-mono text-zinc-400 text-sm lg:text-base max-w-2xl mx-auto leading-relaxed">
-            A quick reference for every core flow — PIN entry, adding players, scoring matches, viewing stats, and admin actions.
+            A quick reference for every core flow — getting access, adding players, scoring matches, viewing stats, and admin actions.
             Tap any step to expand for details, rules, and tips.
           </p>
         </header>
 
-        {/* Step 1: PIN Entry */}
+        {/* Step 1: Get Access */}
         <GuideStepperCard
           number="1"
-          title="Enter Your Access PIN"
-          summary="5‑digit team PIN grants 30‑day cookie access. No account creation needed."
+          title="Get Access and Sign In"
+          summary="Request access once. After an admin approves it, sign in with Google or email."
         >
           <div className="space-y-4">
             <div className="flex items-start gap-3 p-4 bg-zinc-800/50 rounded border border-zinc-700">
@@ -44,8 +44,8 @@ const HowToUsePage = () => {
               <div>
                 <h4 className="font-sans font-semibold text-white mb-1">How it works</h4>
                 <p className="font-mono text-xs text-zinc-400 leading-relaxed">
-                  Visit the app, enter the 5‑digit team PIN on the access screen. On success, a secure cookie is set for 30 days.
-                  You won't need to re‑enter the PIN unless you clear cookies or switch devices.
+                  Try to create an account on the sign up page with your email. That attempt itself sends your access request to an admin.
+                  Once approved, sign up again with the same email and you are signed in right after.
                 </p>
               </div>
             </div>
@@ -53,19 +53,18 @@ const HowToUsePage = () => {
               <div className="p-3 bg-zinc-800/50 rounded border border-zinc-700">
                 <h5 className="font-mono text-xs text-cyan-400 tracking-widest mb-2">DO</h5>
                 <ul className="font-mono text-xs text-zinc-300 space-y-1">
-                  <li className="flex items-center gap-2"><CheckCircle width={12} height={12} className="text-green-400 flex-shrink-0" /> Use the PIN your captain shared</li>
-                  <li className="flex items-center gap-2"><CheckCircle width={12} height={12} className="text-green-400 flex-shrink-0" /> Bookmark the page after first login</li>
+                  <li className="flex items-center gap-2"><CheckCircle width={12} height={12} className="text-green-400 flex-shrink-0" /> Use the same email for your request and your account</li>
+                  <li className="flex items-center gap-2"><CheckCircle width={12} height={12} className="text-green-400 flex-shrink-0" /> Create your account soon after approval, with the same email</li>
                 </ul>
               </div>
               <div className="p-3 bg-zinc-800/50 rounded border border-zinc-700">
-                <h5 className="font-mono text-xs text-purple-400 tracking-widest mb-2">DON'T</h5>
+                <h5 className="font-mono text-xs text-purple-400 tracking-widest mb-2">AVOID</h5>
                 <ul className="font-mono text-xs text-zinc-300 space-y-1">
-                  <li className="flex items-center gap-2"><XCircle width={12} height={12} className="text-red-400 flex-shrink-0" /> Share the PIN outside the team</li>
-                  <li className="flex items-center gap-2"><XCircle width={12} height={12} className="text-red-400 flex-shrink-0" /> Confuse it with the 4‑digit admin PIN</li>
+                  <li className="flex items-center gap-2"><XCircle width={12} height={12} className="text-red-400 flex-shrink-0" /> Signing up before your request is approved</li>
+                  <li className="flex items-center gap-2"><XCircle width={12} height={12} className="text-red-400 flex-shrink-0" /> Sharing your account with someone else</li>
                 </ul>
               </div>
             </div>
-            <p className="font-mono text-xs text-zinc-500"><kbd className="px-1.5 py-0.5 bg-zinc-800 border border-zinc-700 rounded">Mobile</kbd> Tap each digit box, it auto‑advances. <kbd className="px-1.5 py-0.5 bg-zinc-800 border border-zinc-700 rounded">Desktop</kbd> Type all 5 digits, press Enter.</p>
           </div>
         </GuideStepperCard>
 
@@ -184,7 +183,7 @@ const HowToUsePage = () => {
             <div className="p-3 bg-zinc-800/50 rounded border border-zinc-700">
               <h5 className="font-mono text-xs text-cyan-400 tracking-widest mb-2">Admin actions on match cards</h5>
               <p className="font-mono text-xs text-zinc-400">
-                If you are an admin, each match card shows an <strong>Edit</strong> button (requires admin PIN re‑entry).
+                If you are an admin, each match card shows an <strong>Edit</strong> button.
                 You can edit any field <strong>except Match Date and Match Label</strong>. Use <strong>Delete</strong> to remove an entry for a match the player didn't play.
               </p>
             </div>
@@ -267,8 +266,8 @@ const HowToUsePage = () => {
         {/* Section: Admin Actions */}
         <GuideStepperCard
           number="7"
-          title="Admin Actions (Separate 4‑Digit PIN)"
-          summary="Admins enter a 4‑digit PIN per sensitive action — no cookie stored. Manage players, edit/delete match entries."
+          title="Admin Actions"
+          summary="For accounts with the admin role: approve access, add matches, manage players, and edit or delete match entries."
         >
           <div className="space-y-4">
             <div className="flex items-start gap-3 p-4 bg-zinc-800/50 rounded border border-zinc-700">
@@ -276,9 +275,8 @@ const HowToUsePage = () => {
               <div>
                 <h4 className="font-sans font-semibold text-white mb-1">How it works</h4>
                 <p className="font-mono text-xs text-zinc-400 leading-relaxed">
-                  Two admin entry points: <strong>MANAGE PLAYERS</strong> in nav (opens <code>/admin</code>), and <strong>Edit</strong> buttons on match history cards.
-                  Each action prompts for the 4‑digit admin PIN. <strong>No cookie is stored</strong> — PIN required every time.
-                  On <code>/admin</code>: edit player name/role, delete players created by mistake.
+                  Admins see <strong>MANAGE PLAYERS</strong> in nav (opens <code>/admin</code>), <strong>Edit</strong> buttons on match history cards, and <strong>Add Match</strong> on the Matches page.
+                  On <code>/admin</code>: approve or reject access requests, edit player name/role, delete players created by mistake.
                   On match edit: change any field except <strong>Match Date</strong> and <strong>Match Label</strong> (locked).
                   Delete a score entry if the player didn't play that match.
                 </p>
@@ -288,6 +286,8 @@ const HowToUsePage = () => {
               <div className="p-3 bg-zinc-800/50 rounded border border-zinc-700 border-purple-500/30">
                 <h5 className="font-mono text-xs text-purple-400 tracking-widest mb-2">ADMIN CAN</h5>
                 <ul className="font-mono text-xs text-zinc-300 space-y-1">
+                  <li>Approve or reject access requests</li>
+                  <li>Add a match result</li>
                   <li>Edit player name / role</li>
                   <li>Delete a player (mistake entries)</li>
                   <li>Edit score entry fields (runs, overs, etc.)</li>
@@ -299,8 +299,6 @@ const HowToUsePage = () => {
                 <ul className="font-mono text-xs text-zinc-300 space-y-1">
                   <li>Change Match Date</li>
                   <li>Change Match Label</li>
-                  <li>Access without 4‑digit PIN</li>
-                  <li>See the 5‑digit user PIN</li>
                 </ul>
               </div>
             </div>

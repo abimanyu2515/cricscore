@@ -58,7 +58,7 @@ const MatchResultCard = ({ match }: MatchResultCardProps) => {
 
   return ( 
     <div className="rounded-md border border-zinc-400 bg-zinc-900/40 flex flex-col gap-2">
-      <span className="font-mono bg-transparent border-b border-zinc-400 p-3 text-xs font-semibold text-[#b9e03c] tracking-widest uppercase">{desc}</span>
+      <span className="font-mono bg-transparent border-b border-zinc-400 px-3 py-2.5 text-xs font-semibold text-[#b9e03c] tracking-widest uppercase">{desc}</span>
 
       <div className="flex flex-col gap-1 mt-1 px-3">
         <div className={`${result === true ? 'text-white' : 'text-zinc-400'}`}>
@@ -78,7 +78,7 @@ const MatchResultCard = ({ match }: MatchResultCardProps) => {
       <span className="font-mono text-xs text-cyan-400 px-3 mt-2">
         {location.toUpperCase()} | {matchDate}
       </span>
-      <span className="rounded-b-2xl font-mono font-semibold text-xs px-3 py-2 bg-zinc-800 border-t border-zinc-400 text-[#b9e03c] uppercase tracking-widest">{matchType}</span>
+      <span className="rounded-b-md font-mono font-semibold text-xs px-3 py-2 bg-zinc-800 border-t border-zinc-400 text-[#b9e03c] uppercase tracking-widest">{matchType}</span>
     </div>
   )
 }

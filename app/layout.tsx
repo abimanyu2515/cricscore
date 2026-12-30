@@ -5,6 +5,7 @@ import "./globals.css";
 import { cn } from "@/lib/utils";
 import { Toaster } from 'sonner';
 
+
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
 const rajdhani = Rajdhani({
@@ -40,7 +41,6 @@ export const viewport = {
   initialScale: 1,
   themeColor: '#00e5ff',
 }
-
 
 export default function RootLayout({
   children,

@@ -104,3 +104,9 @@ create table public.matches (
   updated_at timestamp without time zone null default now(),
   constraint matches_pkey primary key (id)
 ) TABLESPACE pg_default;
+
+-- Better Auth tables (`user`, `session`, `account`, `verification`) and the
+-- app owned `access_requests` waitlist table are NOT part of this file. Their
+-- schema source is `lib/auth-schema.ts`; the generated migration is applied
+-- by hand through the session pooler. See `db/drizzle/0000_cynical_synch.sql`
+-- and `docs/specs/0002-better-auth-migration/index.md`.

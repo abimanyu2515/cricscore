@@ -1,7 +1,11 @@
 import { supabase, supabaseAdmin } from "@/lib/supabase"
 import { NextResponse } from "next/server"
+import { requireAdmin, requireUser } from "@/lib/auth";
 
 export async function GET() {
+  const denied = await requireUser()
+  if (denied) return denied
+
   const { data, error } = await supabase
     .from("matches")
     .select("*")
@@ -24,6 +28,9 @@ function parseMatchResult(value: unknown): boolean | null {
 }
 
 export async function POST(request: Request) {
+  const denied = await requireAdmin()
+  if (denied) return denied
+
   const body = await request.json()
   const {
     team_1,

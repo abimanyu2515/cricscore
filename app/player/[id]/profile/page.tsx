@@ -4,15 +4,12 @@ import { useEffect, useMemo, useState } from 'react'
 import MatchHistory from '@/components/profile/MatchHistory'
 import ProfileHeader from '@/components/profile/ProfileHeader'
 import StatsGrid from '@/components/profile/StatsGrid'
-import AdminPinDialog from '@/components/ui/AdminPinDialog'
 import { useParams, useRouter } from 'next/navigation'
 
 const page = () => {
   const router = useRouter()
   const params = useParams()
   const playerId = params.id as string
-  const [isAdminPinOpen, setIsAdminPinOpen] = useState(false)
-  const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null)
   const [player, setPlayer] = useState<any>(null)
   const [scores, setScores] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -98,13 +95,6 @@ const page = () => {
     fetchData()
   }, [playerId])
 
-  const handlePinVerified = () => {
-    setIsAdminPinOpen(false)
-    if (selectedEntryId) {
-      router.push(`/player/${playerId}/add-score/${selectedEntryId}/edit`)
-    }
-  }
-
   if (loading) {
     return (
     <p className="font-mono text-xs text-zinc-500 p-4">// LOADING PLAYER'S PROFILE...</p>
@@ -156,16 +146,7 @@ const page = () => {
             />
           </>
         )}
-        
-        <AdminPinDialog
-          isOpen={isAdminPinOpen}
-          onClose={() => {
-            setIsAdminPinOpen(false)
-            setSelectedEntryId(null)
-          }}
-          onVerified={handlePinVerified}
-        />
-    </div>
+            </div>
   )
 }
 

@@ -1,5 +1,6 @@
 import { supabase, supabaseAdmin } from "@/lib/supabase";
 import { NextResponse } from "next/server";
+import { requireAdmin, requireUser } from "@/lib/auth";
 import type { derivedStatsProps } from "@/types/leaderboardProps";
 import { invalidatePlayerRosterCache } from "@/lib/playerRoster";
 
@@ -17,6 +18,9 @@ function normalizeBowlingStyle(v: unknown): string {
 }
 
 export async function GET() {
+    const denied = await requireUser()
+    if (denied) return denied
+
     let playersRes = await supabase
             .from('players')
             .select(`
@@ -149,6 +153,9 @@ export async function GET() {
 } 
 
 export async function POST(request: Request) {
+    const denied = await requireAdmin()
+    if (denied) return denied
+
     const body = await request.json()
     const { name, role, batting_hand, bowling_hand, bowling_style } = body
 

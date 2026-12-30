@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireUser } from "@/lib/auth";
 import type { Content } from "@google/genai";
 import { runAssistantTurn } from "@/lib/assistant/assistantOrchestrator";
 
@@ -13,6 +14,9 @@ interface RequestBody {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await requireUser()
+  if (denied) return denied
+
   let body: RequestBody;
   try {
     body = await request.json();
