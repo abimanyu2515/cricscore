@@ -27,11 +27,11 @@ const TopNav = () => {
           <span className="text-xs text-slate-500 font-mono">{'// STATS TRACKER'}</span>
         </div>
 
-        <div className="flex items-center gap-2 lg:gap-6">
+        <div className="flex items-center gap-1 sm:gap-2 lg:gap-6">
           <button
             onClick={() => setAskOpen(true)}
             aria-label="Ask LYST"
-            className="group relative font-mono text-sm tracking-wide rounded-md border border-cyan-400 px-2.5 py-2 cursor-pointer shrink-0 xl:hidden"
+            className="group relative font-mono text-sm tracking-wide rounded-md border border-cyan-400 px-2 py-2 cursor-pointer shrink-0 xl:hidden"
           >
             <span className="animate-swap-yellow-blue inline-block mr-1.5">
               Ask

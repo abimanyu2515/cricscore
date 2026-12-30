@@ -12,6 +12,7 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## Completed
 
+- Mobile pending request popover positioning uses a viewport bound panel on small screens, preventing the left edge and heading from clipping.
 - Admin pending access request actions use a compact, single row on mobile while retaining their full labels and sizing on desktop.
 - Overall stats refactor: replaced `LeaderBoardList`/`LeaderBoardItem` with `LeaderBoardTable` (components/leaderboard/LeaderBoardTable.tsx) — sticky fixed name column, horizontally scrollable stat columns, rank 1 highlighted brighter per section.
 - `/api/players` GET now returns `games_played`, `highest_score`, `bowling_avg` from `computed_stats` plus `derived_stats` aggregated server-side from `score_entries` (bat/bowl innings, BF, 4s, 6s, NOs, overs, runs given, 3WI, 5WI) in a single query (no N+1).
