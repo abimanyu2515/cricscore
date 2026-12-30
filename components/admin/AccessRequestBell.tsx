@@ -209,7 +209,11 @@ const AccessRequestBell = ({
           id={menuId}
           role="region"
           aria-label="Pending access requests"
-          className="absolute right-0 top-full z-50 mt-2 w-[min(22rem,calc(100vw-1.5rem))] rounded-lg border border-zinc-700 bg-slate-950 p-3 text-left shadow-xl"
+          className={
+            alignPopoverToParent
+              ? 'absolute right-0 top-full z-50 mt-2 w-[min(22rem,calc(100vw-1.5rem))] rounded-lg border border-zinc-700 bg-slate-950 p-3 text-left shadow-xl'
+              : 'fixed left-3 right-3 top-[4.25rem] z-50 rounded-lg border border-zinc-700 bg-slate-950 p-3 text-left shadow-xl sm:absolute sm:left-auto sm:right-0 sm:top-full sm:w-[min(22rem,calc(100vw-1.5rem))]'
+          }
         >
           <div className="flex items-start justify-between gap-3 border-b border-zinc-800 pb-3">
             <div>
